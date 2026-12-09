@@ -34,13 +34,13 @@ jobs:
           NODE_ENV: production
 
       - name: 部署到 Cloudflare Pages
-        uses: cloudflare/wrangler-action@v3
+        # 不用 cloudflare/wrangler-action：它在非交互环境里用 npx 拉 wrangler，
+        # 而 npx 默认拒绝自动安装缺失的包：
+        #   "npm error npx canceled due to missing packages and no YES option: [wrangler@4.x]"
+        # action 没有暴露 yes input，env 里设 npm_config_yes 也不生效（它内部自己拼 npx 命令）。
+        # 这里显式给 npx 加 --yes，自动安装后直接执行。
         env:
-          # 非交互环境里 action 会用 npx 拉 wrangler，npm 默认拒绝自动安装：
-          # "npm error npx canceled due to missing packages and no YES option"
-          # npm_config_yes 让 npx 直接装，不再提示。
-          npm_config_yes: true
-        with:
-          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-          command: pages deploy ./dist --project-name=caishaodong
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          npx --yes wrangler@4 pages deploy ./dist --project-name=caishaodong
