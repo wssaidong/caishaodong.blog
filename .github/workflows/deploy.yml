@@ -39,3 +39,6 @@ jobs:
           apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy ./dist --project-name=caishaodong
+          # 非交互环境里 wrangler-action 会用 npx 拉 wrangler，不加 yes 会直接失败：
+          # "npm error npx canceled due to missing packages and no YES option: [wrangler@4.x]"
+          yes: true

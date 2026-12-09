@@ -4,7 +4,13 @@
 name = "caishaodong"
 compatibility_date = "2024-01-01"
 
-# Pages 配置
+# Pages 输出目录（wrangler v4 要求的字段名）。
+# 缺少它时 wrangler 会报 "missing the pages_build_output_dir field" 并忽略整个配置文件。
+# 注意：这是 Pages 的顶层键，不要放进 [pages] 段里。
+pages_build_output_dir = "dist"
+
+# 旧版 Pages 构建配置（仅作记录，实际构建参数以 Cloudflare Dashboard 的
+# Builds & deployments 设置为准；本仓库 CI 在 workflow 里自行 npm run build）
 [pages]
 # 构建命令
 build_command = "npm run build"
