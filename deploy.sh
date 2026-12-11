@@ -1,0 +1,64 @@
+#!/bin/bash
+# caishaodong.blog 一键发布（构建 → 校验产物 → 部署 → 线上验证）
+#
+# 认证三选一（设置好环境变量再跑）：
+#   A) Global API Key（cfk_ 前缀，legacy 全权限）—— 必须同时给出账号邮箱：
+#        export CLOUDFLARE_API_KEY='cfk_xxxxx'
+#        export CLOUDFLARE_EMAIL='你的 Cloudflare 账号邮箱'
+#   B) User/Account API Token（cfut_ / cfat_ 前缀，推荐，作用域可控）：
+#        export CLOUDFLARE_API_TOKEN='cfut_xxxxx'
+#        export CLOUDFLARE_ACCOUNT_ID='xxxxxxxx'
+#   C) 已登录过 OAuth：直接跑本脚本（wrangler 用 ~/.wrangler/state 里的会话）
+#
+# 用法: bash ~/code/caishaodong.blog/deploy.sh [slug] [目录]
+set -uo pipefail
+cd "$(dirname "$0")" || exit 1
+
+SLUG="${1:-vim-daily-cheatsheet}"
+DIR="${2:-dev-tools}"
+PROJECT="caishaodong"
+
+if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] && [ -z "${CLOUDFLARE_API_KEY:-}" ]; then
+    echo "❌ 没有可用凭据：export CLOUDFLARE_API_TOKEN，或 CLOUDFLARE_API_KEY + CLOUDFLARE_EMAIL"
+    exit 1
+fi
+if [ -n "${CLOUDFLARE_API_KEY:-}" ] && [ -z "${CLOUDFLARE_EMAIL:-}" ]; then
+    echo "❌ Global API Key(cfk_) 是 legacy 凭据，必须配账号邮箱：export CLOUDFLARE_EMAIL=..."
+    exit 1
+fi
+
+echo "════ 1) 清理 Astro 5 内容缓存（node_modules/.astro，不是 .astro）════"
+rm -rf node_modules/.astro dist .astro
+
+echo "════ 2) 构建 ════"
+npm run build > /tmp/blog_build.log 2>&1
+PAGES=$(grep -oE '[0-9]+ page\(s\) built' /tmp/blog_build.log | tail -1)
+echo "    $PAGES"
+[ -z "$PAGES" ] && { echo "❌ 构建失败"; tail -20 /tmp/blog_build.log; exit 1; }
+
+echo "════ 3) 校验产物（不信日志，信产物）════"
+if [ -f "dist/$DIR/$SLUG/index.html" ]; then
+    echo "    ✅ dist/$DIR/$SLUG/index.html ($(du -h "dist/$DIR/$SLUG/index.html" | cut -f1))"
+    echo "    canonical: $(grep -o 'rel=\"canonical\" href=\"[^\"]*\"' "dist/$DIR/$SLUG/index.html" | head -1)"
+else
+    echo "    ❌ 产物缺失 —— 可能是 content 缓存未清干净，重跑一次本脚本"
+    exit 1
+fi
+
+echo "════ 4) 部署 ════"
+npx wrangler pages deploy dist --project-name="$PROJECT" --commit-dirty=true 2>&1 | tail -12
+
+echo "════ 5) 线上验证（首次冷启动 20-30s 正常）════"
+URL="https://$PROJECT.pages.dev/$DIR/$SLUG/"
+for i in 1 2 3; do
+    CODE=$(curl -sS -o /tmp/live.html -m 60 -w '%{http_code}' "$URL")
+    SIZE=$(wc -c < /tmp/live.html | tr -d ' ')
+    echo "    [$i] HTTP $CODE · ${SIZE}B · $URL"
+    [ "$CODE" = "200" ] && [ "$SIZE" -gt 30000 ] && break
+    sleep 10
+done
+if grep -q "Vim 日常命令速查" /tmp/live.html; then
+    echo "    ✅ 线上页面确认包含新文章标题"
+else
+    echo "    ⚠️  线上页面没搜到标题，检查是否部署的是旧产物"
+fi
