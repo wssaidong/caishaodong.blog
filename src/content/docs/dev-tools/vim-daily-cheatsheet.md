@@ -63,28 +63,28 @@ Vim 诞生于 **1991 年**，至今仍在以每天提交的速度维护。Neovim
 
 ```mermaid
 stateDiagram-v2
-    [*] --> Normal: 启动默认进入
-    Normal --> Insert: i / a / o / O
-    Insert --> Normal: ESC
-    Normal --> Visual: v / V / Ctrl-v
-    Visual --> Normal: ESC
-    Normal --> Command: : / /
-    Command --> Normal: Enter / ESC
-    Normal --> Operator: d / c / y / >
-    Operator --> Normal: 补一个名词
-    Operator --> Visual: v（文本对象）
-    Insert --> Command: Ctrl-o（临时执行一条 Normal 命令）
+    [*] --> Normal: "启动，默认进入"
+    Normal --> Insert: "i / a / o / O"
+    Insert --> Normal: "ESC"
+    Normal --> Visual: "v / V / Ctrl-v"
+    Visual --> Normal: "ESC"
+    Normal --> Cmd: "命令模式（冒号键或斜杠键）"
+    Cmd --> Normal: "Enter / ESC"
+    Normal --> Op: "d / c / y / >"
+    Op --> Normal: "补一个名词"
+    Op --> Visual: "v（文本对象）"
+    Insert --> Cmd: "Ctrl-o（临时执行一条 Normal 命令）"
 ```
 
 **关键认知**：Normal 模式是「动词」模式，Insert 模式是「说话」模式。你 90% 的时间待在 Normal。
 
 ```mermaid
 flowchart LR
-    A[Normal 动词] --> B[数量前缀<br/>3dd]
-    B --> C[文本对象<br/>diw / ci( / yap]
-    C --> D[落到目标文本]
-    D --> E[动作落地]
-    E --> F[寄存器<br/>0-9 / a-z / + / *]
+    A["Normal 动词"] --> B["数量前缀<br/>3dd"]
+    B --> C["文本对象<br/>diw / ci( / yap"]
+    C --> D["落到目标文本"]
+    D --> E["动作落地"]
+    E --> F["寄存器<br/>0-9 / a-z / + / *"]
 ```
 
 寄存器是 Vim 的"剪贴板全家桶"：匿名寄存器 `"0`、编号寄存器 `"1`~`"9`、具名寄存器 `"a`~`"z`，以及系统剪贴板 `"+`（MacVim/Neovim）或 `"*`。
