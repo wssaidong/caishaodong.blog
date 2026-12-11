@@ -18,12 +18,33 @@ SLUG="${1:-vim-daily-cheatsheet}"
 DIR="${2:-dev-tools}"
 PROJECT="caishaodong"
 
-if [ -z "${CLOUDFLARE_API_TOKEN:-}" ] && [ -z "${CLOUDFLARE_API_KEY:-}" ]; then
-    echo "❌ 没有可用凭据：export CLOUDFLARE_API_TOKEN，或 CLOUDFLARE_API_KEY + CLOUDFLARE_EMAIL"
+# 代理兜底：本机 Shadowrocket 节点失效时，TUN 会把域名解析成 198.18.x.x fake-ip 并转发给死节点，
+# 导致所有 HTTPS 握手失败。此时改走本地直连代理（launchd 托管：com.cai.direct-proxy）。
+if ! curl -sS -m 8 -o /dev/null https://api.cloudflare.com 2>/dev/null; then
+    if curl -sS -x http://127.0.0.1:18899 -m 8 -o /dev/null https://api.cloudflare.com 2>/dev/null; then
+        export HTTPS_PROXY=http://127.0.0.1:18899
+        export HTTP_PROXY=http://127.0.0.1:18899
+        echo "    ℹ️ 直连不通，已切换到本地直连代理 127.0.0.1:18899"
+    fi
+fi
+
+# 凭据三选一：API Token / Global API Key(+邮箱) / wrangler OAuth 会话（npx wrangler login）
+HAS_ENV_TOKEN=0
+[ -n "${CLOUDFLARE_API_TOKEN:-}" ] && HAS_ENV_TOKEN=1
+[ -n "${CLOUDFLARE_API_KEY:-}" ] && HAS_ENV_TOKEN=1
+HAS_OAUTH=0
+if [ -f "$HOME/.wrangler/config/default.toml" ] && grep -q oauth_token "$HOME/.wrangler/config/default.toml" 2>/dev/null; then
+    HAS_OAUTH=1
+fi
+if [ "$HAS_ENV_TOKEN" = "0" ] && [ "$HAS_OAUTH" = "0" ]; then
+    echo "❌ 没有可用凭据。请三选一："
+    echo "   A) npx wrangler login                        # OAuth（推荐）"
+    echo "   B) export CLOUDFLARE_API_TOKEN='cfut_xxx'     # User/Account API Token"
+    echo "   C) export CLOUDFLARE_API_KEY='cfk_xxx' CLOUDFLARE_EMAIL='账号邮箱'  # Global API Key"
     exit 1
 fi
 if [ -n "${CLOUDFLARE_API_KEY:-}" ] && [ -z "${CLOUDFLARE_EMAIL:-}" ]; then
-    echo "❌ Global API Key(cfk_) 是 legacy 凭据，必须配账号邮箱：export CLOUDFLARE_EMAIL=..."
+    echo "❌ Global API Key(cfk_) 必须配账号邮箱：export CLOUDFLARE_EMAIL=..."
     exit 1
 fi
 
