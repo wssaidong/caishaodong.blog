@@ -18,13 +18,17 @@ SLUG="${1:-vim-daily-cheatsheet}"
 DIR="${2:-dev-tools}"
 PROJECT="caishaodong"
 
-# 代理兜底：本机 Shadowrocket 节点失效时，TUN 会把域名解析成 198.18.x.x fake-ip 并转发给死节点，
-# 导致所有 HTTPS 握手失败。此时改走本地直连代理（launchd 托管：com.cai.direct-proxy）。
+# 代理兜底（可选）：若 Shadowrocket 的 TUN 节点挂了，域名会被解析成 198.18.x.x fake-ip
+# 导致所有 HTTPS 握手失败。此时可启用本地直连代理（脚本见 skill: network-proxy-bypass 4.4）。
+# 注意：本地直连代理默认不常驻，需要时手动起并指向它。
 if ! curl -sS -m 8 -o /dev/null https://api.cloudflare.com 2>/dev/null; then
-    if curl -sS -x http://127.0.0.1:18899 -m 8 -o /dev/null https://api.cloudflare.com 2>/dev/null; then
+    if [ -f "$HOME/.hermes/cache/scratch/direct_proxy.py" ] && \
+       curl -sS -x http://127.0.0.1:18899 -m 8 -o /dev/null https://api.cloudflare.com 2>/dev/null; then
         export HTTPS_PROXY=http://127.0.0.1:18899
         export HTTP_PROXY=http://127.0.0.1:18899
         echo "    ℹ️ 直连不通，已切换到本地直连代理 127.0.0.1:18899"
+    else
+        echo "    ⚠️ 直连不通且本地直连代理未运行。排查见 skill: network-proxy-bypass"
     fi
 fi
 
