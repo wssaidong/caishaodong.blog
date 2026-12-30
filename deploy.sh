@@ -84,11 +84,11 @@ for i in 1 2 3; do
     [ "$CODE" = "200" ] && [ "$SIZE" -gt 30000 ] && break
     sleep 10
 done
-if [ -n "$KEYWORD" ]; then
-    if grep -q "$KEYWORD" /tmp/live.html; then
-        echo "    ✅ 线上页面确认包含新文章标题（关键词：$KEYWORD）"
+if [ -n "${KEYWORD}" ]; then
+    if grep -q "${KEYWORD}" /tmp/live.html; then
+        echo "    ✅ 线上页面确认包含新文章标题（关键词：${KEYWORD}）"
     else
-        echo "    ⚠️  线上页面没搜到标题（关键词：$KEYWORD），检查是否部署的是旧产物"
+        echo "    ⚠️  线上页面没搜到标题（关键词：${KEYWORD}），检查是否部署的是旧产物"
     fi
 else
     echo "    ℹ️  未提供标题关键词，跳过标题校验"
