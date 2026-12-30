@@ -10,12 +10,14 @@
 #        export CLOUDFLARE_ACCOUNT_ID='xxxxxxxx'
 #   C) 已登录过 OAuth：直接跑本脚本（wrangler 用 ~/.wrangler/state 里的会话）
 #
-# 用法: bash ~/code/caishaodong.blog/deploy.sh [slug] [目录]
+# 用法: bash ~/code/caishaodong.blog/deploy.sh [slug] [目录] [期望标题关键词]
 set -uo pipefail
 cd "$(dirname "$0")" || exit 1
 
 SLUG="${1:-vim-daily-cheatsheet}"
 DIR="${2:-dev-tools}"
+# 第三个参数：期望在线上页面里出现的标题关键词（留空则跳过该校验）
+KEYWORD="${3:-}"
 PROJECT="caishaodong"
 
 # 代理兜底（可选）：若 Shadowrocket 的 TUN 节点挂了，域名会被解析成 198.18.x.x fake-ip
@@ -82,8 +84,12 @@ for i in 1 2 3; do
     [ "$CODE" = "200" ] && [ "$SIZE" -gt 30000 ] && break
     sleep 10
 done
-if grep -q "Vim 日常命令速查" /tmp/live.html; then
-    echo "    ✅ 线上页面确认包含新文章标题"
+if [ -n "$KEYWORD" ]; then
+    if grep -q "$KEYWORD" /tmp/live.html; then
+        echo "    ✅ 线上页面确认包含新文章标题（关键词：$KEYWORD）"
+    else
+        echo "    ⚠️  线上页面没搜到标题（关键词：$KEYWORD），检查是否部署的是旧产物"
+    fi
 else
-    echo "    ⚠️  线上页面没搜到标题，检查是否部署的是旧产物"
+    echo "    ℹ️  未提供标题关键词，跳过标题校验"
 fi
